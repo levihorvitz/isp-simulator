@@ -1,0 +1,12 @@
+# Python environment and caches
+.venv/
+__pycache__/
+
+# Input images and generated outputs
+*.CR3
+*.cr3
+*.png
+*.bin
+params.txt
+*.jpg
+*.jpeg
