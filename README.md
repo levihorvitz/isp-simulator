@@ -6,16 +6,30 @@ the way an ISP in a phone or camera chip does.
 
 The project follows the workflow used for hardware ISP models:
 
-| Model | Arithmetic | Role |
-|---|---|---|
-| `isp_reference.py` | floating point (numpy) | **algorithm reference**: what the image should look like |
-| `isp_fixed.py` | integers only, int32 | **fixed-point model** in Python, defined by [`FIXED_POINT_SPEC.md`](FIXED_POINT_SPEC.md) |
-| `cpp/` | integers only, int32 | **fixed-point model in C++**, same spec, must be bit-exact against `isp_fixed.py` |
+| Model | Location | Arithmetic | Role |
+|---|---|---|---|
+| float model | `algorithm/` | floating point (numpy) | **algorithm model**: what the image should look like |
+| Python bit-exact model | `bitexact/python/` | integers only, int32 | fixed-point pipeline defined by [`docs/FIXED_POINT_SPEC.md`](docs/FIXED_POINT_SPEC.md) |
+| C++ bit-exact model | `bitexact/cpp/` | integers only, int32 | same spec in C++17, must match the Python model bit for bit |
 
-The float model answers *"is the algorithm right?"*. The fixed-point models
+The float model answers *"is the algorithm right?"*. The bit-exact models
 answer *"does the implementation do exactly what the spec says, bit for bit?"*.
 Two implementations can agree bit-exactly and still share the same algorithm
 bug, so both checks are needed.
+
+## Repository layout
+
+```
+.
+|-- algorithm/        # float algorithm model and RAW reader
+|-- bitexact/         # fixed-point models that must match bit for bit
+|   |-- python/       # Python model
+|   `-- cpp/          # C++ model
+|-- tools/            # test vector export, output comparison, RAW metadata
+|-- docs/             # fixed-point specification
+|-- data/             # input RAW files (not in git)
+`-- out/              # generated outputs (not in git)
+```
 
 ## Pipeline
 
@@ -35,7 +49,7 @@ on, every pixel has full RGB.
 ## Fixed-point design (summary)
 
 Full details, including every rounding step and worst-case bit width, are in
-[`FIXED_POINT_SPEC.md`](FIXED_POINT_SPEC.md).
+[`docs/FIXED_POINT_SPEC.md`](docs/FIXED_POINT_SPEC.md).
 
 - Internal pixel format Q2.14 (1.0 = 16384), int32 arithmetic throughout.
 - Rounding: `(x + 2^(n-1)) >> n`, arithmetic shift, never integer `/`
@@ -48,22 +62,40 @@ Full details, including every rounding step and worst-case bit width, are in
 
 ## Test vector
 
-`export_test_vector.py` reads a RAW file once and writes what the fixed-point
-models consume, so both see exactly the same input and registers:
+`tools/export_test_vector.py` reads a RAW file once and writes what the
+bit-exact models consume, so both see exactly the same input and registers:
 
-- `bayer.bin`: raw sensor values, uint16 little-endian, black level included.
-- `params.txt`: all registers as integers (black level, normalization and WB
-  gains, CCM, gamma LUT). All float-to-integer conversion happens here, as a
-  camera driver or tuning tool would do it.
+- `out/bayer.bin`: raw sensor values, uint16 little-endian, black level included.
+- `out/params.txt`: all registers as integers (black level, normalization and
+  WB gains, CCM, gamma LUT). All float-to-integer conversion happens here, as
+  a camera driver or tuning tool would do it.
 
-With `--dump`, `isp_fixed.py` also writes the output of every block
-(`fx_01_blc.bin` ... `fx_05_srgb.bin`), so a mismatch can be traced to the
-block where it starts.
+Both bit-exact models write the output of every block as a stage dump
+(`fixed_01_blc.bin` ... `fixed_05_gamma.bin` from Python, `cpp_01_blc.bin` ...
+`cpp_05_gamma.bin` from C++), so a mismatch can be traced to the block where
+it starts.
+
+## C++ model
+
+`bitexact/cpp/` implements the same spec in C++17, with no dependencies beyond
+the standard library.
+
+- Every block implements one interface, `IBlock` (`name()`, `process()`), and
+  gets its registers in its constructor: `BlackLevelCorrection`,
+  `WhiteBalance`, `Demosaic`, `ColorCorrection`, `Gamma`.
+- Registers are grouped per block (`registers.h`) and loaded from
+  `params.txt` with range checks (`config.cpp`).
+- `Pipeline` runs the blocks in order and writes each block's stage dump.
+- Images are `int32` samples, row-major, channels interleaved.
 
 ## Results
 
-Canon EOS R6 Mark II RAW (6022 x 4024, 14-bit), fixed-point model vs. float
-reference, final 8-bit sRGB output:
+Canon EOS R6 Mark II RAW (6022 x 4024, 14-bit).
+
+**C++ model vs. Python model:** every stage dump, from block 1 to block 5,
+is bit-exact (also checked on synthetic frames in RGGB, BGGR and GRBG layouts).
+
+**Python bit-exact model vs. float model,** final 8-bit sRGB output:
 
 | | |
 |---|---|
@@ -79,36 +111,37 @@ over all 16,385 inputs).
 ## Usage
 
 Requires Python 3.9+. RAW decoding uses [rawpy](https://github.com/letmaik/rawpy)
-(LibRaw); RGGB-type Bayer sensors are supported.
+(LibRaw); RGGB-type Bayer sensors are supported. Run every command from the
+repository root.
 
 ```
 python -m venv .venv
 .venv\Scripts\activate               # Windows (Linux / macOS: source .venv/bin/activate)
 python -m pip install -r requirements.txt
 
-python inspect_raw.py photo.CR3      # print sensor layout and metadata
-python isp_reference.py photo.CR3    # float pipeline -> 01_blc.png ... 05_srgb.png
-python export_test_vector.py photo.CR3
-python isp_fixed.py --dump           # fixed-point pipeline -> fx_05_srgb.png
-python compare.py 05_srgb.png fx_05_srgb.png
+python -m tools.inspect_raw data/photo.CR3          # sensor layout and metadata
+python -m algorithm.isp_float data/photo.CR3        # float model -> out/float_05_srgb.png
+python -m tools.export_test_vector data/photo.CR3   # -> out/bayer.bin, out/params.txt
+python -m bitexact.python.isp_fixed --dump          # -> out/fixed_*.bin, out/fixed_05_srgb.png
+python -m tools.compare out/float_05_srgb.png out/fixed_05_srgb.png
 ```
 
-`compare.py` also compares raw stage dumps (`--dtype`, default int16) and
-exits with code 0 only when the inputs are bit-exact, so it can be used in an
-automated check.
+The C++ model needs CMake 3.16+ and a C++17 compiler (GCC 8+, Clang or MSVC):
+
+```
+cmake -S bitexact/cpp -B bitexact/cpp/build -DCMAKE_BUILD_TYPE=Release
+cmake --build bitexact/cpp/build
+bitexact/cpp/build/isp_sim                          # reads out/, writes out/cpp_*.bin
+python -m tools.compare out/fixed_04_ccm.bin out/cpp_04_ccm.bin
+python -m tools.compare out/fixed_05_gamma.bin out/cpp_05_gamma.bin --dtype u1
+```
+
+On Windows with MinGW, add `-G "MinGW Makefiles"` to the first command. With
+Visual Studio, the executable is in `bitexact/cpp/build/Release/`.
+
+`tools/compare.py` compares PNG images or raw stage dumps (`--dtype`, default
+int16) and exits with code 0 only when the inputs are bit-exact, so it can be
+used in an automated check.
 
 No test image is included in the repository. Sample RAW files for many
 cameras are available from camera review sites.
-
-## Files
-
-| File | Purpose |
-|---|---|
-| `raw_loader.py` | read a RAW file into numpy arrays and parameters |
-| `isp_reference.py` | floating-point reference pipeline |
-| `export_test_vector.py` | write `bayer.bin` and `params.txt` |
-| `isp_fixed.py` | fixed-point pipeline in Python |
-| `cpp/` | fixed-point pipeline in C++ |
-| `compare.py` | difference statistics, bit-exact check |
-| `inspect_raw.py` | print RAW metadata |
-| `FIXED_POINT_SPEC.md` | bit-level specification of the fixed-point pipeline |

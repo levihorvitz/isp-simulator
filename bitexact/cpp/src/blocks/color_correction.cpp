@@ -16,7 +16,7 @@ namespace isp {
 // Worst case: |acc| <= 3 * 16384 * 6903 = 3.4e8, fits in int32.
 Image ColorCorrection::process(const Image& in) const {
     if (in.channels() != 3) {
-        throw std::invalid_argument("ColorCorrection: expects a Bayer frame (3 channel)");
+        throw std::invalid_argument("ColorCorrection: expects an RGB frame (3 channels)");
     }
     Image out(in.width(), in.height(), 3);
     for (int y = 0; y < in.height(); ++y) {
