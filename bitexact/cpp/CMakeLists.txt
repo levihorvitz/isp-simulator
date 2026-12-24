@@ -12,6 +12,7 @@ add_library(isp_core
     src/pipeline.cpp
     src/blocks/black_level_correction.cpp
     src/blocks/white_balance.cpp
+    src/blocks/demosaic.cpp
 )
 target_include_directories(isp_core PUBLIC include)
 
