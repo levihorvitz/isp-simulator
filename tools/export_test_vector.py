@@ -13,7 +13,9 @@ import sys
 
 import numpy as np
 
-from algorithm.isp_float import OUT_DIR, ccm_from_xyz_matrix, srgb_gamma
+from algorithm.isp_float import (DENOISE_STRENGTH, DENOISE_THRESHOLD, DPC_THRESHOLD, OUT_DIR,
+                                 RGB_TO_YCBCR, SHARPEN_AMOUNT, SHARPEN_CORING, YCBCR_OFFSET,
+                                 ccm_from_xyz_matrix, lsc_gain_grid, srgb_gamma)
 from algorithm.raw_loader import load_raw
 
 DATA_FRAC_BITS = 14       # internal pixel format: 1.0 = 16384
@@ -22,6 +24,10 @@ WB_FRAC_BITS = 10         # 1024 = 1.0, the same scale the camera uses
 CCM_FRAC_BITS = 12        # 4096 = 1.0
 GAMMA_STEP_BITS = 6       # gamma LUT point every 64 input codes -> 256 segments
 GAMMA_OUT_FRAC_BITS = 8   # gamma LUT holds 8-bit output codes x 256
+# Fixed register formats of the newer blocks (see docs/FIXED_POINT_SPEC.md).
+STRENGTH_FRAC_BITS = 8    # denoise strength, sharpening amount: 256 = 1.0
+LSC_FRAC_BITS = 10        # lens shading gains: 1024 = 1.0
+CSC_FRAC_BITS = 12        # RGB -> YCbCr matrix: 4096 = 1.0
 
 
 def to_fixed(values: np.ndarray, frac_bits: int) -> np.ndarray:
@@ -41,6 +47,20 @@ def quantize_ccm(ccm: np.ndarray, frac_bits: int) -> np.ndarray:
     one = 1 << frac_bits
     for i in range(3):
         q[i, i] += one - q[i].sum()
+    return q
+
+
+def quantize_rows(matrix: np.ndarray, frac_bits: int, row_sums: np.ndarray) -> np.ndarray:
+    """Quantize a matrix so that each row sums exactly to its target.
+
+    The rounding error of each row goes into its largest coefficient, where it
+    matters least. For the YCbCr matrix this keeps gray exactly gray: the Y row
+    sums to 1.0 and the Cb, Cr rows sum to 0.
+    """
+    q = to_fixed(matrix, frac_bits)
+    for i in range(q.shape[0]):
+        j = int(np.argmax(np.abs(q[i])))
+        q[i, j] += int(row_sums[i]) - q[i].sum()
     return q
 
 
@@ -73,6 +93,10 @@ def main(path: str) -> None:
     wb = to_fixed(data.wb_gains[phase_idx], WB_FRAC_BITS)
     ccm = quantize_ccm(ccm_from_xyz_matrix(data.xyz_to_cam), CCM_FRAC_BITS)
     lut = gamma_lut()
+    cell_bits, grid = lsc_gain_grid(height, width)
+    lsc = np.tile(to_fixed(grid, LSC_FRAC_BITS), (4, 1, 1))  # same grid for every CFA position
+    csc_one = 1 << CSC_FRAC_BITS
+    csc = quantize_rows(RGB_TO_YCBCR, CSC_FRAC_BITS, np.array([csc_one, 0, 0]))
 
     OUT_DIR.mkdir(exist_ok=True)
     data.bayer.astype("<u2").tofile(OUT_DIR / "bayer.bin")
@@ -86,6 +110,13 @@ def main(path: str) -> None:
         f"black_level {join_ints(black)}",
         f"norm_frac_bits {NORM_FRAC_BITS}",
         f"norm_gain {join_ints(norm)}",
+        f"dpc_threshold {int(to_fixed(DPC_THRESHOLD, DATA_FRAC_BITS))}",
+        f"denoise_threshold {int(to_fixed(DENOISE_THRESHOLD, DATA_FRAC_BITS))}",
+        f"denoise_strength {int(to_fixed(DENOISE_STRENGTH, STRENGTH_FRAC_BITS))}",
+        f"lsc_cell_bits {cell_bits}",
+        f"lsc_grid_width {grid.shape[1]}",
+        f"lsc_grid_height {grid.shape[0]}",
+        f"lsc_gain {join_ints(lsc)}",
         f"wb_frac_bits {WB_FRAC_BITS}",
         f"wb_gain {join_ints(wb)}",
         f"ccm_frac_bits {CCM_FRAC_BITS}",
@@ -93,13 +124,21 @@ def main(path: str) -> None:
         f"gamma_step_bits {GAMMA_STEP_BITS}",
         f"gamma_out_frac_bits {GAMMA_OUT_FRAC_BITS}",
         f"gamma_lut {join_ints(lut)}",
+        f"csc_coeff {join_ints(csc)}",
+        f"csc_offset {join_ints(np.round(YCBCR_OFFSET))}",
+        f"sharpen_amount {int(to_fixed(SHARPEN_AMOUNT, STRENGTH_FRAC_BITS))}",
+        f"sharpen_coring {int(round(SHARPEN_CORING))}",
     ]
     with open(OUT_DIR / "params.txt", "w", encoding="ascii") as f:
         f.write("\n".join(lines) + "\n")
 
     for line in lines:
-        print(line if not line.startswith("gamma_lut ") else
-              f"gamma_lut ({lut.size} entries) {join_ints(lut[:4])} ... {join_ints(lut[-2:])}")
+        key, _, values = line.partition(" ")
+        values = values.split()
+        if len(values) > 12:  # long tables: show the start and the end only
+            head, tail = " ".join(values[:4]), " ".join(values[-2:])
+            line = f"{key} ({len(values)} entries) {head} ... {tail}"
+        print(line)
     print(f"wrote bayer.bin ({data.bayer.nbytes:,} bytes) and params.txt to {OUT_DIR}")
 
 

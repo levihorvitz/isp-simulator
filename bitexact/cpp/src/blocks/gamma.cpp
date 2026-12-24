@@ -14,7 +14,7 @@ constexpr int32_t kOutputMax = 255;  // 8-bit output codes
 
 }  // namespace
 
-// Spec, block 5: the LUT samples the sRGB curve every 2^step_bits input
+// Spec, block 8: the LUT samples the sRGB curve every 2^step_bits input
 // codes, stored as 8-bit output codes in Q.out_frac_bits. For each sample:
 //   i    = min(in >> step_bits, segments - 1)     in = 1.0 uses the last segment
 //   frac = in - (i << step_bits)                  position inside the segment

@@ -86,6 +86,43 @@ std::vector<int32_t> get_vector(const ParamMap& params, const std::string& key) 
     return out;
 }
 
+// Ranges that keep every intermediate value of the newer blocks inside int32
+// (worst cases in docs/FIXED_POINT_SPEC.md).
+void validate_new_blocks(const IspConfig& cfg) {
+    if (cfg.dpc.threshold < 0 || cfg.denoise.threshold < 0 || cfg.sharpen.coring < 0) {
+        throw std::runtime_error("config: thresholds must not be negative");
+    }
+    if (cfg.denoise.strength < 0 || cfg.denoise.strength > 256) {
+        throw std::runtime_error("config: denoise_strength must be in 0..256");
+    }
+    if (cfg.sharpen.amount < 0 || cfg.sharpen.amount > 1024) {
+        throw std::runtime_error("config: sharpen_amount must be in 0..1024");
+    }
+    const LensShadingRegs& lsc = cfg.lsc;
+    if (lsc.cell_bits < 1 || lsc.cell_bits > 9) {
+        throw std::runtime_error("config: lsc_cell_bits must be in 1..9");
+    }
+    if (lsc.grid_width != ((cfg.width - 1) >> lsc.cell_bits) + 2 ||
+        lsc.grid_height != ((cfg.height - 1) >> lsc.cell_bits) + 2) {
+        throw std::runtime_error("config: LSC grid size does not cover the image");
+    }
+    const std::size_t nodes = std::size_t{4} * lsc.grid_width * lsc.grid_height;
+    if (lsc.gain.size() != nodes) {
+        throw std::runtime_error("config: lsc_gain must have " + std::to_string(nodes) +
+                                 " entries");
+    }
+    for (const int32_t g : lsc.gain) {
+        if (g < 0 || g > 2047) {
+            throw std::runtime_error("config: lsc_gain values must be in 0..2047");
+        }
+    }
+    for (const int32_t off : cfg.csc.offset) {
+        if (off < 0 || off > 255) {
+            throw std::runtime_error("config: csc_offset values must be in 0..255");
+        }
+    }
+}
+
 }  // namespace
 
 IspConfig load_config(const std::string& path) {
@@ -101,6 +138,16 @@ IspConfig load_config(const std::string& path) {
     cfg.blc.norm_gain = get_array<4>(params, "norm_gain");
     cfg.blc.norm_frac_bits = get_int(params, "norm_frac_bits");
 
+    cfg.dpc.threshold = get_int(params, "dpc_threshold");
+
+    cfg.denoise.threshold = get_int(params, "denoise_threshold");
+    cfg.denoise.strength = get_int(params, "denoise_strength");
+
+    cfg.lsc.cell_bits = get_int(params, "lsc_cell_bits");
+    cfg.lsc.grid_width = get_int(params, "lsc_grid_width");
+    cfg.lsc.grid_height = get_int(params, "lsc_grid_height");
+    cfg.lsc.gain = get_vector(params, "lsc_gain");
+
     cfg.wb.gain = get_array<4>(params, "wb_gain");
     cfg.wb.frac_bits = get_int(params, "wb_frac_bits");
     cfg.wb.clip_max = int32_t{1} << cfg.data_frac_bits;
@@ -112,6 +159,12 @@ IspConfig load_config(const std::string& path) {
     cfg.gamma.lut = get_vector(params, "gamma_lut");
     cfg.gamma.step_bits = get_int(params, "gamma_step_bits");
     cfg.gamma.out_frac_bits = get_int(params, "gamma_out_frac_bits");
+
+    cfg.csc.coeff = get_array<9>(params, "csc_coeff");
+    cfg.csc.offset = get_array<3>(params, "csc_offset");
+
+    cfg.sharpen.amount = get_int(params, "sharpen_amount");
+    cfg.sharpen.coring = get_int(params, "sharpen_coring");
 
     if (cfg.width <= 0 || cfg.height <= 0 || cfg.width % 2 != 0 || cfg.height % 2 != 0) {
         throw std::runtime_error("config: width and height must be positive and even");
@@ -139,6 +192,7 @@ IspConfig load_config(const std::string& path) {
         throw std::runtime_error("config: gamma_lut must have " + std::to_string(lut_size) +
                                  " entries");
     }
+    validate_new_blocks(cfg);
     return cfg;
 }
 

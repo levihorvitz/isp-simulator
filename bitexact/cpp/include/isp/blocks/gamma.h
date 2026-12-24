@@ -5,7 +5,7 @@
 
 namespace isp {
 
-// Block 5: sRGB gamma through an interpolated LUT. Encodes linear RGB as
+// Block 8: sRGB gamma through an interpolated LUT. Encodes linear RGB as
 // 8-bit sRGB codes. Input: RGB frame, Q2.14 in [0, 1.0].
 // Output: RGB frame, 8-bit codes 0..255.
 class Gamma : public IBlock {

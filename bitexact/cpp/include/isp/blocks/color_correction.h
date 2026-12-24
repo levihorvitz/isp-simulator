@@ -5,7 +5,7 @@
 
 namespace isp {
 
-// Block 4: color correction matrix (CCM). Maps sensor RGB to linear sRGB
+// Block 7: color correction matrix (CCM). Maps sensor RGB to linear sRGB
 // with a 3x3 matrix per pixel. Input and output: RGB frame, Q2.14.
 class ColorCorrection : public IBlock {
 public:

@@ -4,13 +4,14 @@
 #include <cstdint>
 #include <stdexcept>
 
+#include "isp/border.h"
 #include "isp/fixed_point.h"
 
 namespace isp {
 
 namespace {
 
-// Spec, block 3: 3x3 integer kernels. Each output's weights sum to 4,
+// Spec, block 6: 3x3 integer kernels. Each output's weights sum to 4,
 // so the sum is divided by 4 with round_shift(sum, kShift).
 // clang-format off
 constexpr int kKernelG[3][3] = {{0, 1, 0},
@@ -24,19 +25,6 @@ constexpr int kShift = 2;
 
 // Output channel order: 0=R 1=G 2=B.
 constexpr int kGreen = 1;
-
-// Mirror padding around the edge pixel (numpy 'reflect'): index -1 reads
-// index 1, index n reads index n - 2. The mirrored index has the same
-// parity, so the neighbor is still the same CFA color.
-int reflect(int i, int n) {
-    if (i < 0) {
-        return -i;
-    }
-    if (i >= n) {
-        return 2 * (n - 1) - i;
-    }
-    return i;
-}
 
 // Weighted sum of the 3x3 neighborhood of (x, y) for output color c.
 // A neighbor of another color counts as 0, so only same-color samples add up.
@@ -58,7 +46,7 @@ int32_t weighted_sum(const Image& in, int x, int y, int c,
 
 }  // namespace
 
-// Spec, block 3: for each output color c,
+// Spec, block 6: for each output color c,
 //   plane_c = the Bayer value where the pixel's color is c, 0 elsewhere
 //   out_c   = round_shift(sum(kernel_c * plane_c over the 3x3 window), 2)
 // kernel: G uses kKernelG, R and B use kKernelRB.

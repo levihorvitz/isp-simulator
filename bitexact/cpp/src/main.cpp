@@ -11,10 +11,16 @@
 #include <string>
 #include <utility>
 
+#include "isp/blocks/bayer_denoise.h"
 #include "isp/blocks/black_level_correction.h"
+#include "isp/blocks/chroma_subsampling.h"
 #include "isp/blocks/color_correction.h"
+#include "isp/blocks/color_space_conversion.h"
+#include "isp/blocks/defect_pixel_correction.h"
 #include "isp/blocks/demosaic.h"
 #include "isp/blocks/gamma.h"
+#include "isp/blocks/lens_shading_correction.h"
+#include "isp/blocks/sharpening.h"
 #include "isp/blocks/white_balance.h"
 #include "isp/config.h"
 #include "isp/pipeline.h"
@@ -59,11 +65,18 @@ int main(int argc, char** argv) {
                   << "\n";
 
         isp::Pipeline pipeline;
+        // Stage order of docs/FIXED_POINT_SPEC.md; stage N writes cpp_<NN>_<name>.bin.
         pipeline.add(std::make_unique<isp::BlackLevelCorrection>(cfg.blc));
+        pipeline.add(std::make_unique<isp::DefectPixelCorrection>(cfg.dpc));
+        pipeline.add(std::make_unique<isp::BayerDenoise>(cfg.denoise));
+        pipeline.add(std::make_unique<isp::LensShadingCorrection>(cfg.lsc));
         pipeline.add(std::make_unique<isp::WhiteBalance>(cfg.wb));
         pipeline.add(std::make_unique<isp::Demosaic>(cfg.demosaic));
         pipeline.add(std::make_unique<isp::ColorCorrection>(cfg.ccm));
         pipeline.add(std::make_unique<isp::Gamma>(cfg.gamma));
+        pipeline.add(std::make_unique<isp::ColorSpaceConversion>(cfg.csc));
+        pipeline.add(std::make_unique<isp::Sharpening>(cfg.sharpen));
+        pipeline.add(std::make_unique<isp::ChromaSubsampling>());
 
         pipeline.run(std::move(frame), opt.dump_dir);
         std::cout << "done: stage dumps in " << opt.dump_dir << "/cpp_*.bin\n";
