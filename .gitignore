@@ -3,6 +3,8 @@
 __pycache__/
 
 # Input images and generated outputs
+data/
+out/
 *.CR3
 *.cr3
 *.png

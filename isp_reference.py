@@ -1,10 +1,13 @@
 """Floating-point reference ISP (numpy). Each pipeline block is one function."""
 import sys
+from pathlib import Path
 
 import imageio.v3 as iio
 import numpy as np
 
 from raw_loader import load_raw
+
+OUT_DIR = Path("out")  # relative to the current directory
 
 # Bilinear demosaic kernels. Applied to a channel that is zero where that
 # color was not sampled: existing samples pass through, holes get the
@@ -106,7 +109,7 @@ def to_png8(img: np.ndarray) -> np.ndarray:
     return (np.clip(img, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
 
 
-def save_center_zoom(img: np.ndarray, filename: str,
+def save_center_zoom(img: np.ndarray, filename: Path,
                      size: int = 64, scale: int = 8) -> None:
     """Save an enlarged center crop, so single pixels are visible."""
     h, w = img.shape[:2]
@@ -118,6 +121,7 @@ def save_center_zoom(img: np.ndarray, filename: str,
 
 def main(path: str) -> None:
     data = load_raw(path)
+    OUT_DIR.mkdir(exist_ok=True)
     bayer = data.bayer.astype(np.float32)
     color_idx = data.color_idx
     wb_gains = data.wb_gains.astype(np.float32)
@@ -132,32 +136,32 @@ def main(path: str) -> None:
     linear = black_level_correction(bayer, black_map, float(data.white_level))
     print(f"after BLC: min {linear.min():.4f}  max {linear.max():.4f}  "
           f"mean {linear.mean():.4f}")
-    iio.imwrite("01_blc.png", to_png8(linear))
-    save_center_zoom(linear, "01_blc_zoom.png")
+    iio.imwrite(OUT_DIR / "01_blc.png", to_png8(linear))
+    save_center_zoom(linear, OUT_DIR / "01_blc_zoom.png")
 
     # Block 2: white balance, then highlight clipping
     balanced = clip_highlights(white_balance(linear, color_idx, wb_gains))
     print(f"after WB:  min {balanced.min():.4f}  max {balanced.max():.4f}  "
           f"mean {balanced.mean():.4f}")
-    iio.imwrite("02_wb.png", to_png8(balanced))
-    save_center_zoom(balanced, "02_wb_zoom.png")
+    iio.imwrite(OUT_DIR / "02_wb.png", to_png8(balanced))
+    save_center_zoom(balanced, OUT_DIR / "02_wb_zoom.png")
 
     # Block 3: demosaic
     rgb = demosaic_bilinear(balanced, color_idx)
     print(f"after demosaic: shape {rgb.shape}  mean RGB "
           f"{np.round(rgb.reshape(-1, 3).mean(axis=0), 4)}")
-    iio.imwrite("03_demosaic.png", to_png8(rgb))
-    save_center_zoom(rgb, "03_demosaic_zoom.png")
+    iio.imwrite(OUT_DIR / "03_demosaic.png", to_png8(rgb))
+    save_center_zoom(rgb, OUT_DIR / "03_demosaic_zoom.png")
 
     # Block 4: color correction matrix
     corrected = color_correction(rgb, ccm)
     print(f"after CCM: min {corrected.min():.4f}  max {corrected.max():.4f}")
-    iio.imwrite("04_ccm.png", to_png8(corrected))
+    iio.imwrite(OUT_DIR / "04_ccm.png", to_png8(corrected))
 
     # Block 5: gamma -> final sRGB image
     srgb = srgb_gamma(corrected)
-    iio.imwrite("05_srgb.png", to_png8(srgb))
-    print("done: 05_srgb.png")
+    iio.imwrite(OUT_DIR / "05_srgb.png", to_png8(srgb))
+    print(f"done: {OUT_DIR / '05_srgb.png'}")
 
 
 if __name__ == "__main__":

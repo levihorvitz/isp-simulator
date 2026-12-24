@@ -49,7 +49,7 @@ Full details, including every rounding step and worst-case bit width, are in
 ## Test vector
 
 `export_test_vector.py` reads a RAW file once and writes what the fixed-point
-models consume, so both see exactly the same input and registers:
+models consume to `out/`, so both see exactly the same input and registers:
 
 - `bayer.bin`: raw sensor values, uint16 little-endian, black level included.
 - `params.txt`: all registers as integers (black level, normalization and WB
@@ -86,12 +86,15 @@ python -m venv .venv
 .venv\Scripts\activate               # Windows (Linux / macOS: source .venv/bin/activate)
 python -m pip install -r requirements.txt
 
-python inspect_raw.py photo.CR3      # print sensor layout and metadata
-python isp_reference.py photo.CR3    # float pipeline -> 01_blc.png ... 05_srgb.png
-python export_test_vector.py photo.CR3
-python isp_fixed.py --dump           # fixed-point pipeline -> fx_05_srgb.png
-python compare.py 05_srgb.png fx_05_srgb.png
+python inspect_raw.py data/photo.CR3      # print sensor layout and metadata
+python isp_reference.py data/photo.CR3    # float pipeline -> out/01_blc.png ... out/05_srgb.png
+python export_test_vector.py data/photo.CR3
+python isp_fixed.py --dump                # fixed-point pipeline -> out/fx_05_srgb.png
+python compare.py out/05_srgb.png out/fx_05_srgb.png
 ```
+
+Run the scripts from the repository root: `out/` is created in the current
+directory.
 
 `compare.py` also compares raw stage dumps (`--dtype`, default int16) and
 exits with code 0 only when the inputs are bit-exact, so it can be used in an
@@ -112,3 +115,5 @@ cameras are available from camera review sites.
 | `compare.py` | difference statistics, bit-exact check |
 | `inspect_raw.py` | print RAW metadata |
 | `FIXED_POINT_SPEC.md` | bit-level specification of the fixed-point pipeline |
+| `data/` | input RAW files (not in git) |
+| `out/` | everything the scripts generate (not in git) |

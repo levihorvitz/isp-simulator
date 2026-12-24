@@ -1,4 +1,4 @@
-"""Export a test vector for the fixed-point models (Python and C++).
+"""Export a test vector for the fixed-point models (Python and C++) to out/.
 
 bayer.bin   raw sensor values: uint16, little-endian, row-major,
             black level still included (what the ISP receives).
@@ -13,7 +13,7 @@ import sys
 
 import numpy as np
 
-from isp_reference import ccm_from_xyz_matrix, srgb_gamma
+from isp_reference import OUT_DIR, ccm_from_xyz_matrix, srgb_gamma
 from raw_loader import load_raw
 
 DATA_FRAC_BITS = 14       # internal pixel format: 1.0 = 16384
@@ -74,7 +74,8 @@ def main(path: str) -> None:
     ccm = quantize_ccm(ccm_from_xyz_matrix(data.xyz_to_cam), CCM_FRAC_BITS)
     lut = gamma_lut()
 
-    data.bayer.astype("<u2").tofile("bayer.bin")
+    OUT_DIR.mkdir(exist_ok=True)
+    data.bayer.astype("<u2").tofile(OUT_DIR / "bayer.bin")
 
     lines = [
         "# ISP test vector parameters (integers only). See FIXED_POINT_SPEC.md.",
@@ -93,13 +94,13 @@ def main(path: str) -> None:
         f"gamma_out_frac_bits {GAMMA_OUT_FRAC_BITS}",
         f"gamma_lut {join_ints(lut)}",
     ]
-    with open("params.txt", "w", encoding="ascii") as f:
+    with open(OUT_DIR / "params.txt", "w", encoding="ascii") as f:
         f.write("\n".join(lines) + "\n")
 
     for line in lines:
         print(line if not line.startswith("gamma_lut ") else
               f"gamma_lut ({lut.size} entries) {join_ints(lut[:4])} ... {join_ints(lut[-2:])}")
-    print(f"wrote bayer.bin ({data.bayer.nbytes:,} bytes) and params.txt")
+    print(f"wrote bayer.bin ({data.bayer.nbytes:,} bytes) and params.txt to {OUT_DIR}")
 
 
 if __name__ == "__main__":

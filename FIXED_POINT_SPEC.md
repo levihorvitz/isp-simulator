@@ -24,6 +24,8 @@ expected to differ by at most a few output codes.
 
 ## Inputs (test vector)
 
+`bayer.bin` and `params.txt` are written to `out/`.
+
 | File / key | Meaning |
 |---|---|
 | `bayer.bin` | uint16 little-endian, row-major, height x width, black level included |
@@ -94,6 +96,8 @@ out  = clamp(round_shift(y, 8), 0, 255)             uint8
 Each color plane uses the same LUT.
 
 ## Stage dumps (`--dump`)
+
+Written to `out/`.
 
 | File | Content | Type |
 |---|---|---|
