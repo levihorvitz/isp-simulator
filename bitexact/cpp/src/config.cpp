@@ -107,6 +107,7 @@ IspConfig load_config(const std::string& path) {
 
     cfg.ccm.coeff = get_array<9>(params, "ccm");
     cfg.ccm.frac_bits = get_int(params, "ccm_frac_bits");
+    cfg.ccm.clip_max = int32_t{1} << cfg.data_frac_bits;
 
     cfg.gamma.lut = get_vector(params, "gamma_lut");
     cfg.gamma.step_bits = get_int(params, "gamma_step_bits");
