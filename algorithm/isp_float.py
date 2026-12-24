@@ -1,4 +1,4 @@
-"""Floating-point reference ISP (numpy). Each pipeline block is one function."""
+"""Floating-point algorithm model of the ISP (numpy). Each pipeline block is one function."""
 import sys
 from pathlib import Path
 

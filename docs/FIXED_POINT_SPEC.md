@@ -109,7 +109,7 @@ Written to `out/`.
 
 All little-endian, row-major, RGB interleaved. Compare with `tools/compare.py`.
 
-## Expected difference from the float reference
+## Expected difference from the float model
 
 Sources of difference, in order of size:
 1. Rounding after every block (float rounds only once, at the 8-bit output).
