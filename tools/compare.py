@@ -1,7 +1,8 @@
 """Compare two images or stage dumps and summarize the differences.
 
-    python -m tools.compare out/float_05_srgb.png out/fixed_05_srgb.png
-    python -m tools.compare out/fixed_04_ccm.bin out/cpp_04_ccm.bin --dtype <i2
+    python -m tools.compare out/float_08_gamma.png out/fixed_08_gamma.png
+    python -m tools.compare out/fixed_07_ccm.bin out/cpp_07_ccm.bin --dtype <i2
+    python -m tools.compare out/fixed_08_gamma.bin out/cpp_08_gamma.bin --dtype u1
 
 PNG files are read as images; any other file is read as raw binary of --dtype.
 Exit code is 0 when the two are identical, 1 otherwise, so the script can be

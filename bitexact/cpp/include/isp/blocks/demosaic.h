@@ -5,7 +5,7 @@
 
 namespace isp {
 
-// Block 3: bilinear demosaic. Fills the two missing colors of every pixel
+// Block 6: bilinear demosaic. Fills the two missing colors of every pixel
 // from its 3x3 neighborhood. Input: Bayer frame (1 channel), Q2.14.
 // Output: RGB frame (3 channels, interleaved), Q2.14.
 class Demosaic : public IBlock {

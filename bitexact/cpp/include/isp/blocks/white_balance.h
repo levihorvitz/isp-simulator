@@ -5,7 +5,7 @@
 
 namespace isp {
 
-// Block 2: multiply each pixel by the gain of its CFA position, then cap
+// Block 5: multiply each pixel by the gain of its CFA position, then cap
 // highlights at 1.0. Input and output: Bayer frame, Q2.14.
 class WhiteBalance : public IBlock {
 public:

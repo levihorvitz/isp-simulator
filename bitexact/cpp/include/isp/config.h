@@ -14,10 +14,15 @@ struct IspConfig {
     int data_frac_bits = 0;   // internal format: 1.0 = 1 << data_frac_bits
 
     BlackLevelRegs blc;
+    DefectPixelRegs dpc;
+    DenoiseRegs denoise;
+    LensShadingRegs lsc;
     WhiteBalanceRegs wb;
     DemosaicRegs demosaic;
     CcmRegs ccm;
     GammaRegs gamma;
+    CscRegs csc;
+    SharpeningRegs sharpen;
 };
 
 // Parses params.txt ("key v1 v2 ..." per line, '#' starts a comment).

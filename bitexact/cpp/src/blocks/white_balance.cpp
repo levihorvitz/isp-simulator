@@ -7,7 +7,7 @@
 
 namespace isp {
 
-// Spec, block 2:
+// Spec, block 5:
 //   out = round_shift(in * gain[phase], frac_bits)
 //   out = min(out, clip_max)          cap highlights at 1.0
 // Worst-case product: 16384 * 1869 = 3.1e7, fits in int32.

@@ -8,7 +8,7 @@
 
 namespace isp {
 
-// Spec, block 4: for each output color c (0=R 1=G 2=B),
+// Spec, block 7: for each output color c (0=R 1=G 2=B),
 //   acc_c = coeff[c][0] * R + coeff[c][1] * G + coeff[c][2] * B
 //   out_c = clamp(round_shift(acc_c, frac_bits), 0, clip_max)
 // coeff is row-major: row c starts at coeff[3 * c].
