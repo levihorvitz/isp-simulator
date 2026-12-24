@@ -6,3 +6,5 @@ AccessModifierOffset: -4
 ColumnLimit: 100
 AllowShortFunctionsOnASingleLine: InlineOnly
 PackConstructorInitializers: BinPack
+DerivePointerAlignment: false
+PointerAlignment: Left
