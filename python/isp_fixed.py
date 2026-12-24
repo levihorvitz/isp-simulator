@@ -1,8 +1,8 @@
-"""Fixed-point ISP model: integer-only numpy, following FIXED_POINT_SPEC.md.
+"""Fixed-point ISP model: integer-only numpy, following docs/FIXED_POINT_SPEC.md.
 
-Reads the test vector written by export_test_vector.py (out/bayer.bin +
-out/params.txt),
-so it sees exactly the same input and registers as the C++ model will.
+Reads the test vector written by export_test_vector.py (out/bayer.bin and
+out/params.txt), so it sees exactly the same input and registers as the C++
+model will.
 All pixel arithmetic is int32, the same width a hardware datapath would use.
 """
 import argparse

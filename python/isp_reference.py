@@ -166,5 +166,5 @@ def main(path: str) -> None:
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("usage: python isp_reference.py <file.CR3>")
+        sys.exit("usage: python python/isp_reference.py <file.CR3>")
     main(sys.argv[1])

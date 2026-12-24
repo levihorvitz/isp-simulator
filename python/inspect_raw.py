@@ -20,5 +20,5 @@ def main(path: str) -> None:
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("usage: python inspect_raw.py <file.CR3>")
+        sys.exit("usage: python python/inspect_raw.py <file.CR3>")
     main(sys.argv[1])

@@ -7,7 +7,7 @@ params.txt  register values as integers, one "key value..." per line.
 
 All float -> integer conversions happen here, as a camera driver or tuning
 tool would do. The fixed-point models only ever see integers.
-See FIXED_POINT_SPEC.md for the meaning of every register.
+See docs/FIXED_POINT_SPEC.md for the meaning of every register.
 """
 import sys
 
@@ -105,5 +105,5 @@ def main(path: str) -> None:
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("usage: python export_test_vector.py <file.CR3>")
+        sys.exit("usage: python python/export_test_vector.py <file.CR3>")
     main(sys.argv[1])

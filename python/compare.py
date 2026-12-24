@@ -1,7 +1,7 @@
 """Compare two images or stage dumps and summarize the differences.
 
-    python compare.py out/05_srgb.png out/fx_05_srgb.png
-    python compare.py out/fx_04_ccm.bin out/cpp_04_ccm.bin --dtype <i2
+    python python/compare.py out/05_srgb.png out/fx_05_srgb.png
+    python python/compare.py out/fx_04_ccm.bin out/cpp_04_ccm.bin --dtype <i2
 
 PNG files are read as images; any other file is read as raw binary of --dtype.
 Exit code is 0 when the two are identical, 1 otherwise, so the script can be

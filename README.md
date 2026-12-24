@@ -4,18 +4,39 @@ A camera ISP (Image Signal Processor) pipeline simulator: it takes raw Bayer
 sensor data from a camera RAW file and produces an sRGB image, block by block,
 the way an ISP in a phone or camera chip does.
 
-The project follows the workflow used for hardware ISP models:
-
-| Model | Arithmetic | Role |
-|---|---|---|
-| `isp_reference.py` | floating point (numpy) | **algorithm reference**: what the image should look like |
-| `isp_fixed.py` | integers only, int32 | **fixed-point model** in Python, defined by [`FIXED_POINT_SPEC.md`](FIXED_POINT_SPEC.md) |
-| `cpp/` | integers only, int32 | **fixed-point model in C++**, same spec, must be bit-exact against `isp_fixed.py` |
+The project follows the workflow used for hardware ISP models.
 
 The float model answers *"is the algorithm right?"*. The fixed-point models
 answer *"does the implementation do exactly what the spec says, bit for bit?"*.
 Two implementations can agree bit-exactly and still share the same algorithm
 bug, so both checks are needed.
+
+| Model | Arithmetic | Role |
+|---|---|---|
+| `python/isp_reference.py` | floating point (numpy) | **algorithm reference**: what the image should look like |
+| `python/isp_fixed.py` | integers only, int32 | **fixed-point model** in Python, defined by [`docs/FIXED_POINT_SPEC.md`](docs/FIXED_POINT_SPEC.md) |
+| `cpp/` | integers only, int32 | **fixed-point model in C++**, same spec, must be bit-exact against `python/isp_fixed.py` |
+
+## Repository layout
+
+```
+.
+|-- python/
+|   |-- isp_reference.py       # float reference: what the image should look like
+|   |-- isp_fixed.py           # bit-exact fixed-point model, integers only
+|   |-- export_test_vector.py  # writes the test vector shared by the Python and C++ models
+|   |-- compare.py             # compare tool: difference statistics, bit-exact check
+|   |-- raw_loader.py          # RAW reader: camera file -> numpy arrays and parameters
+|   `-- inspect_raw.py         # metadata tool: prints sensor layout and RAW metadata
+|-- cpp/                       # C++ fixed-point model, bit-exact against isp_fixed.py
+|-- docs/
+|   `-- FIXED_POINT_SPEC.md    # bit-level specification of the fixed-point pipeline
+|-- data/                      # input RAW files (not in git)
+|-- out/                       # everything the scripts generate (not in git)
+|-- README.md                  # this file
+|-- requirements.txt           # Python dependencies
+`-- .gitignore                 # keeps data/, out/ and caches out of git
+```
 
 ## Pipeline
 
@@ -35,7 +56,7 @@ on, every pixel has full RGB.
 ## Fixed-point design (summary)
 
 Full details, including every rounding step and worst-case bit width, are in
-[`FIXED_POINT_SPEC.md`](FIXED_POINT_SPEC.md).
+[`docs/FIXED_POINT_SPEC.md`](docs/FIXED_POINT_SPEC.md).
 
 - Internal pixel format Q2.14 (1.0 = 16384), int32 arithmetic throughout.
 - Rounding: `(x + 2^(n-1)) >> n`, arithmetic shift, never integer `/`
@@ -48,7 +69,7 @@ Full details, including every rounding step and worst-case bit width, are in
 
 ## Test vector
 
-`export_test_vector.py` reads a RAW file once and writes what the fixed-point
+`python/export_test_vector.py` reads a RAW file once and writes what the fixed-point
 models consume to `out/`, so both see exactly the same input and registers:
 
 - `bayer.bin`: raw sensor values, uint16 little-endian, black level included.
@@ -56,7 +77,7 @@ models consume to `out/`, so both see exactly the same input and registers:
   gains, CCM, gamma LUT). All float-to-integer conversion happens here, as a
   camera driver or tuning tool would do it.
 
-With `--dump`, `isp_fixed.py` also writes the output of every block
+With `--dump`, `python/isp_fixed.py` also writes the output of every block
 (`fx_01_blc.bin` ... `fx_05_srgb.bin`), so a mismatch can be traced to the
 block where it starts.
 
@@ -86,17 +107,17 @@ python -m venv .venv
 .venv\Scripts\activate               # Windows (Linux / macOS: source .venv/bin/activate)
 python -m pip install -r requirements.txt
 
-python inspect_raw.py data/photo.CR3      # print sensor layout and metadata
-python isp_reference.py data/photo.CR3    # float pipeline -> out/01_blc.png ... out/05_srgb.png
-python export_test_vector.py data/photo.CR3
-python isp_fixed.py --dump                # fixed-point pipeline -> out/fx_05_srgb.png
-python compare.py out/05_srgb.png out/fx_05_srgb.png
+python python/inspect_raw.py data/photo.CR3      # print sensor layout and metadata
+python python/isp_reference.py data/photo.CR3    # float pipeline -> out/01_blc.png ... out/05_srgb.png
+python python/export_test_vector.py data/photo.CR3
+python python/isp_fixed.py --dump                # fixed-point pipeline -> out/fx_05_srgb.png
+python python/compare.py out/05_srgb.png out/fx_05_srgb.png
 ```
 
 Run the scripts from the repository root: `out/` is created in the current
 directory.
 
-`compare.py` also compares raw stage dumps (`--dtype`, default int16) and
+`python/compare.py` also compares raw stage dumps (`--dtype`, default int16) and
 exits with code 0 only when the inputs are bit-exact, so it can be used in an
 automated check.
 
@@ -107,13 +128,13 @@ cameras are available from camera review sites.
 
 | File | Purpose |
 |---|---|
-| `raw_loader.py` | read a RAW file into numpy arrays and parameters |
-| `isp_reference.py` | floating-point reference pipeline |
-| `export_test_vector.py` | write `bayer.bin` and `params.txt` |
-| `isp_fixed.py` | fixed-point pipeline in Python |
+| `python/raw_loader.py` | read a RAW file into numpy arrays and parameters |
+| `python/isp_reference.py` | floating-point reference pipeline |
+| `python/export_test_vector.py` | write `bayer.bin` and `params.txt` |
+| `python/isp_fixed.py` | fixed-point pipeline in Python |
 | `cpp/` | fixed-point pipeline in C++ |
-| `compare.py` | difference statistics, bit-exact check |
-| `inspect_raw.py` | print RAW metadata |
-| `FIXED_POINT_SPEC.md` | bit-level specification of the fixed-point pipeline |
+| `python/compare.py` | difference statistics, bit-exact check |
+| `python/inspect_raw.py` | print RAW metadata |
+| `docs/FIXED_POINT_SPEC.md` | bit-level specification of the fixed-point pipeline |
 | `data/` | input RAW files (not in git) |
 | `out/` | everything the scripts generate (not in git) |
