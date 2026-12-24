@@ -15,14 +15,6 @@ namespace isp {
 // One rounding per output, after the full sum (not one per product).
 // Worst case: |acc| <= 3 * 16384 * 6903 = 3.4e8, fits in int32.
 Image ColorCorrection::process(const Image& in) const {
-    // TODO(levi): implement this block. Steps:
-    //   1. Check that `in` is an RGB frame (3 channels).
-    //   2. Create the output frame: same size, 3 channels.
-    //   3. For every pixel (x, y) and every output color c (0=R 1=G 2=B):
-    //      a. acc = 0. For every input color k (0=R 1=G 2=B):
-    //           acc += regs_.coeff[3 * c + k] * in.at(x, y, k)
-    //      b. out.at(x, y, c) = std::clamp(round_shift(acc, regs_.frac_bits), 0, regs_.clip_max)
-    //   4. Return the output frame.
     if (in.channels() != 3) {
         throw std::invalid_argument("ColorCorrection: expects a Bayer frame (3 channel)");
     }
