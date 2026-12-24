@@ -19,8 +19,8 @@ Image read_bayer(const std::string& path, int width, int height) {
                                            std::istreambuf_iterator<char>());
     const std::size_t expected = static_cast<std::size_t>(width) * height * 2;
     if (bytes.size() != expected) {
-        throw std::runtime_error(path + ": expected " + std::to_string(expected) +
-                                 " bytes, got " + std::to_string(bytes.size()));
+        throw std::runtime_error(path + ": expected " + std::to_string(expected) + " bytes, got " +
+                                 std::to_string(bytes.size()));
     }
 
     Image image(width, height, 1);
@@ -34,18 +34,27 @@ Image read_bayer(const std::string& path, int width, int height) {
     return image;
 }
 
-void write_int16_dump(const Image& image, const std::string& path) {
+void write_dump(const Image& image, const std::string& path, SampleType type) {
     const auto& samples = image.samples();
     std::vector<unsigned char> bytes;
-    bytes.reserve(samples.size() * 2);
+    bytes.reserve(samples.size() * (type == SampleType::kInt16 ? 2 : 1));
     for (const int32_t s : samples) {
-        if (s < std::numeric_limits<int16_t>::min() || s > std::numeric_limits<int16_t>::max()) {
-            throw std::runtime_error(path + ": sample " + std::to_string(s) +
-                                     " does not fit in int16");
+        if (type == SampleType::kInt16) {
+            if (s < std::numeric_limits<int16_t>::min() ||
+                s > std::numeric_limits<int16_t>::max()) {
+                throw std::runtime_error(path + ": sample " + std::to_string(s) +
+                                         " does not fit in int16");
+            }
+            const auto u = static_cast<uint16_t>(static_cast<int16_t>(s));
+            bytes.push_back(static_cast<unsigned char>(u & 0xFF));
+            bytes.push_back(static_cast<unsigned char>(u >> 8));
+        } else {
+            if (s < 0 || s > std::numeric_limits<uint8_t>::max()) {
+                throw std::runtime_error(path + ": sample " + std::to_string(s) +
+                                         " does not fit in uint8");
+            }
+            bytes.push_back(static_cast<unsigned char>(s));
         }
-        const auto u = static_cast<uint16_t>(static_cast<int16_t>(s));
-        bytes.push_back(static_cast<unsigned char>(u & 0xFF));
-        bytes.push_back(static_cast<unsigned char>(u >> 8));
     }
 
     std::ofstream file(path, std::ios::binary);
