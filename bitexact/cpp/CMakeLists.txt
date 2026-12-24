@@ -14,6 +14,7 @@ add_library(isp_core
     src/blocks/white_balance.cpp
     src/blocks/demosaic.cpp
     src/blocks/color_correction.cpp
+    src/blocks/gamma.cpp
 )
 target_include_directories(isp_core PUBLIC include)
 

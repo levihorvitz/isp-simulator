@@ -27,7 +27,7 @@ Image Pipeline::run(Image frame, const std::string& dump_dir) const {
                       << blocks_[i]->name() << ".bin";
             // Plain "/" join: Windows accepts it too, and it avoids std::filesystem,
             // which older GCC (8.x, e.g. MinGW 8.1) only provides via -lstdc++fs.
-            write_int16_dump(frame, dump_dir + "/" + file_name.str());
+            write_dump(frame, dump_dir + "/" + file_name.str(), blocks_[i]->output_type());
         }
     }
     return frame;

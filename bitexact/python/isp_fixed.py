@@ -201,7 +201,7 @@ def main() -> None:
     out = np.stack([gamma_lut(rgb[..., c], lut, step_bits, out_frac_bits) for c in range(3)],
                    axis=-1)
     if args.dump:
-        dump(out, OUT_DIR / "fixed_05_srgb.bin", "u1")
+        dump(out, OUT_DIR / "fixed_05_gamma.bin", "u1")
 
     iio.imwrite(OUT_DIR / "fixed_05_srgb.png", out)
     print(f"done: {OUT_DIR / 'fixed_05_srgb.png'}")

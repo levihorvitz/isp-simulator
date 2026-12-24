@@ -105,7 +105,7 @@ Written to `out/`.
 | `fixed_02_wb.bin` | block 2 output, H x W | int16 |
 | `fixed_03_demosaic.bin` | block 3 output, H x W x 3 | int16 |
 | `fixed_04_ccm.bin` | block 4 output, H x W x 3 | int16 |
-| `fixed_05_srgb.bin` | block 5 output, H x W x 3 | uint8 |
+| `fixed_05_gamma.bin` | block 5 output, H x W x 3 | uint8 |
 
 All little-endian, row-major, RGB interleaved. Compare with `tools/compare.py`.
 
