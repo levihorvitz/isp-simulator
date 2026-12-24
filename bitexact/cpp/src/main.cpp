@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "isp/blocks/black_level_correction.h"
+#include "isp/blocks/color_correction.h"
 #include "isp/blocks/demosaic.h"
 #include "isp/blocks/white_balance.h"
 #include "isp/config.h"
@@ -60,7 +61,8 @@ int main(int argc, char** argv) {
         pipeline.add(std::make_unique<isp::BlackLevelCorrection>(cfg.blc));
         pipeline.add(std::make_unique<isp::WhiteBalance>(cfg.wb));
         pipeline.add(std::make_unique<isp::Demosaic>(cfg.demosaic));
-        // Next blocks, in spec order: CCM, gamma.
+        pipeline.add(std::make_unique<isp::ColorCorrection>(cfg.ccm));
+        // Next block, in spec order: gamma.
 
         pipeline.run(std::move(frame), opt.dump_dir);
         std::cout << "done: stage dumps in " << opt.dump_dir << "/cpp_*.bin\n";

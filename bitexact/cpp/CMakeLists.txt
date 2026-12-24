@@ -13,6 +13,7 @@ add_library(isp_core
     src/blocks/black_level_correction.cpp
     src/blocks/white_balance.cpp
     src/blocks/demosaic.cpp
+    src/blocks/color_correction.cpp
 )
 target_include_directories(isp_core PUBLIC include)
 

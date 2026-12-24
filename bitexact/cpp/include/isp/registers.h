@@ -29,6 +29,7 @@ struct DemosaicRegs {
 struct CcmRegs {
     std::array<int32_t, 9> coeff{};  // row-major; each row sums to 1 << frac_bits
     int frac_bits = 0;
+    int32_t clip_max = 0;  // 1.0 in the internal format: outputs are clamped to [0, clip_max]
 };
 
 struct GammaRegs {
