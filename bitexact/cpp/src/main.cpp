@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "isp/blocks/black_level_correction.h"
+#include "isp/blocks/demosaic.h"
 #include "isp/blocks/white_balance.h"
 #include "isp/config.h"
 #include "isp/pipeline.h"
@@ -52,13 +53,14 @@ int main(int argc, char** argv) {
         const Options opt = parse_args(argc, argv);
         const isp::IspConfig cfg = isp::load_config(opt.params);
         isp::Image frame = isp::read_bayer(opt.bayer, cfg.width, cfg.height);
-        std::cout << "input: " << cfg.width << " x " << cfg.height << ", CFA "
-                  << cfg.cfa_pattern << "\n";
+        std::cout << "input: " << cfg.width << " x " << cfg.height << ", CFA " << cfg.cfa_pattern
+                  << "\n";
 
         isp::Pipeline pipeline;
         pipeline.add(std::make_unique<isp::BlackLevelCorrection>(cfg.blc));
         pipeline.add(std::make_unique<isp::WhiteBalance>(cfg.wb));
-        // Next blocks, in spec order: demosaic, CCM, gamma.
+        pipeline.add(std::make_unique<isp::Demosaic>(cfg.demosaic));
+        // Next blocks, in spec order: CCM, gamma.
 
         pipeline.run(std::move(frame), opt.dump_dir);
         std::cout << "done: stage dumps in " << opt.dump_dir << "/cpp_*.bin\n";

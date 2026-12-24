@@ -119,18 +119,21 @@ IspConfig load_config(const std::string& path) {
         cfg.cfa_pattern.find_first_not_of("RGB") != std::string::npos) {
         throw std::runtime_error("config: cfa_pattern must be 4 letters of R, G, B");
     }
+    for (int phase = 0; phase < 4; ++phase) {
+        cfg.demosaic.channel_at_phase[phase] =
+            static_cast<int>(std::string("RGB").find(cfg.cfa_pattern[phase]));
+    }
     if (cfg.data_frac_bits < 1 || cfg.data_frac_bits > 30 || cfg.gamma.step_bits < 0 ||
         cfg.gamma.step_bits >= cfg.data_frac_bits) {
         throw std::runtime_error("config: data_frac_bits or gamma_step_bits out of range");
     }
-    for (const int bits : {cfg.blc.norm_frac_bits, cfg.wb.frac_bits, cfg.ccm.frac_bits,
-                           cfg.gamma.out_frac_bits}) {
+    for (const int bits :
+         {cfg.blc.norm_frac_bits, cfg.wb.frac_bits, cfg.ccm.frac_bits, cfg.gamma.out_frac_bits}) {
         if (bits < 1 || bits > 30) {
             throw std::runtime_error("config: a *_frac_bits value is out of range 1..30");
         }
     }
-    const std::size_t lut_size =
-        (std::size_t{1} << (cfg.data_frac_bits - cfg.gamma.step_bits)) + 1;
+    const std::size_t lut_size = (std::size_t{1} << (cfg.data_frac_bits - cfg.gamma.step_bits)) + 1;
     if (cfg.gamma.lut.size() != lut_size) {
         throw std::runtime_error("config: gamma_lut must have " + std::to_string(lut_size) +
                                  " entries");

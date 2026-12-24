@@ -22,6 +22,10 @@ struct WhiteBalanceRegs {
     int32_t clip_max = 0;  // 1.0 in the internal format: highlights are capped here
 };
 
+struct DemosaicRegs {
+    std::array<int, 4> channel_at_phase{};  // color at each CFA position: 0=R 1=G 2=B
+};
+
 struct CcmRegs {
     std::array<int32_t, 9> coeff{};  // row-major; each row sums to 1 << frac_bits
     int frac_bits = 0;

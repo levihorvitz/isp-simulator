@@ -15,6 +15,7 @@ struct IspConfig {
 
     BlackLevelRegs blc;
     WhiteBalanceRegs wb;
+    DemosaicRegs demosaic;
     CcmRegs ccm;
     GammaRegs gamma;
 };
