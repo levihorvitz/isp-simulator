@@ -1,7 +1,7 @@
 """Compare two images or stage dumps and summarize the differences.
 
-    python python/compare.py out/05_srgb.png out/fx_05_srgb.png
-    python python/compare.py out/fx_04_ccm.bin out/cpp_04_ccm.bin --dtype <i2
+    python -m tools.compare out/float_05_srgb.png out/fixed_05_srgb.png
+    python -m tools.compare out/fixed_04_ccm.bin out/cpp_04_ccm.bin --dtype <i2
 
 PNG files are read as images; any other file is read as raw binary of --dtype.
 Exit code is 0 when the two are identical, 1 otherwise, so the script can be
@@ -21,7 +21,7 @@ def read(path: str, dtype: str) -> np.ndarray:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__,
+    parser = argparse.ArgumentParser(prog="python -m tools.compare", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("a")
     parser.add_argument("b")

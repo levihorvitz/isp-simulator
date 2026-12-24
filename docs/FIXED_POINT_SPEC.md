@@ -1,9 +1,9 @@
 # Fixed-point ISP specification
 
 This file defines every arithmetic step of the fixed-point pipeline. Both
-fixed-point models (`python/isp_fixed.py` and the C++ model) implement exactly this,
+fixed-point models (`bitexact/python/isp_fixed.py` and the C++ model) implement exactly this,
 so their outputs must be identical bit for bit. The float model
-(`python/isp_reference.py`) implements the same algorithm without rounding, and is
+(`algorithm/isp_float.py`) implements the same algorithm without rounding, and is
 expected to differ by at most a few output codes.
 
 ## Conventions
@@ -101,13 +101,13 @@ Written to `out/`.
 
 | File | Content | Type |
 |---|---|---|
-| `fx_01_blc.bin` | block 1 output, H x W | int16 |
-| `fx_02_wb.bin` | block 2 output, H x W | int16 |
-| `fx_03_demosaic.bin` | block 3 output, H x W x 3 | int16 |
-| `fx_04_ccm.bin` | block 4 output, H x W x 3 | int16 |
-| `fx_05_srgb.bin` | block 5 output, H x W x 3 | uint8 |
+| `fixed_01_blc.bin` | block 1 output, H x W | int16 |
+| `fixed_02_wb.bin` | block 2 output, H x W | int16 |
+| `fixed_03_demosaic.bin` | block 3 output, H x W x 3 | int16 |
+| `fixed_04_ccm.bin` | block 4 output, H x W x 3 | int16 |
+| `fixed_05_srgb.bin` | block 5 output, H x W x 3 | uint8 |
 
-All little-endian, row-major, RGB interleaved. Compare with `python/compare.py`.
+All little-endian, row-major, RGB interleaved. Compare with `tools/compare.py`.
 
 ## Expected difference from the float reference
 

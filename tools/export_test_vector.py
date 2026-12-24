@@ -13,8 +13,8 @@ import sys
 
 import numpy as np
 
-from isp_reference import OUT_DIR, ccm_from_xyz_matrix, srgb_gamma
-from raw_loader import load_raw
+from algorithm.isp_float import OUT_DIR, ccm_from_xyz_matrix, srgb_gamma
+from algorithm.raw_loader import load_raw
 
 DATA_FRAC_BITS = 14       # internal pixel format: 1.0 = 16384
 NORM_FRAC_BITS = 15       # black level normalization gain
@@ -105,5 +105,5 @@ def main(path: str) -> None:
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("usage: python python/export_test_vector.py <file.CR3>")
+        sys.exit("usage: python -m tools.export_test_vector <file.CR3>")
     main(sys.argv[1])

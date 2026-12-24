@@ -5,7 +5,7 @@ from pathlib import Path
 import imageio.v3 as iio
 import numpy as np
 
-from raw_loader import load_raw
+from algorithm.raw_loader import load_raw
 
 OUT_DIR = Path("out")  # relative to the current directory
 
@@ -136,35 +136,35 @@ def main(path: str) -> None:
     linear = black_level_correction(bayer, black_map, float(data.white_level))
     print(f"after BLC: min {linear.min():.4f}  max {linear.max():.4f}  "
           f"mean {linear.mean():.4f}")
-    iio.imwrite(OUT_DIR / "01_blc.png", to_png8(linear))
-    save_center_zoom(linear, OUT_DIR / "01_blc_zoom.png")
+    iio.imwrite(OUT_DIR / "float_01_blc.png", to_png8(linear))
+    save_center_zoom(linear, OUT_DIR / "float_01_blc_zoom.png")
 
     # Block 2: white balance, then highlight clipping
     balanced = clip_highlights(white_balance(linear, color_idx, wb_gains))
     print(f"after WB:  min {balanced.min():.4f}  max {balanced.max():.4f}  "
           f"mean {balanced.mean():.4f}")
-    iio.imwrite(OUT_DIR / "02_wb.png", to_png8(balanced))
-    save_center_zoom(balanced, OUT_DIR / "02_wb_zoom.png")
+    iio.imwrite(OUT_DIR / "float_02_wb.png", to_png8(balanced))
+    save_center_zoom(balanced, OUT_DIR / "float_02_wb_zoom.png")
 
     # Block 3: demosaic
     rgb = demosaic_bilinear(balanced, color_idx)
     print(f"after demosaic: shape {rgb.shape}  mean RGB "
           f"{np.round(rgb.reshape(-1, 3).mean(axis=0), 4)}")
-    iio.imwrite(OUT_DIR / "03_demosaic.png", to_png8(rgb))
-    save_center_zoom(rgb, OUT_DIR / "03_demosaic_zoom.png")
+    iio.imwrite(OUT_DIR / "float_03_demosaic.png", to_png8(rgb))
+    save_center_zoom(rgb, OUT_DIR / "float_03_demosaic_zoom.png")
 
     # Block 4: color correction matrix
     corrected = color_correction(rgb, ccm)
     print(f"after CCM: min {corrected.min():.4f}  max {corrected.max():.4f}")
-    iio.imwrite(OUT_DIR / "04_ccm.png", to_png8(corrected))
+    iio.imwrite(OUT_DIR / "float_04_ccm.png", to_png8(corrected))
 
     # Block 5: gamma -> final sRGB image
     srgb = srgb_gamma(corrected)
-    iio.imwrite(OUT_DIR / "05_srgb.png", to_png8(srgb))
-    print(f"done: {OUT_DIR / '05_srgb.png'}")
+    iio.imwrite(OUT_DIR / "float_05_srgb.png", to_png8(srgb))
+    print(f"done: {OUT_DIR / 'float_05_srgb.png'}")
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("usage: python python/isp_reference.py <file.CR3>")
+        sys.exit("usage: python -m algorithm.isp_float <file.CR3>")
     main(sys.argv[1])

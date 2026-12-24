@@ -1,8 +1,8 @@
 """Fixed-point ISP model: integer-only numpy, following docs/FIXED_POINT_SPEC.md.
 
-Reads the test vector written by export_test_vector.py (out/bayer.bin and
-out/params.txt), so it sees exactly the same input and registers as the C++
-model will.
+Reads the test vector written by tools/export_test_vector.py (out/bayer.bin
+and out/params.txt), so it sees exactly the same input and registers as the
+C++ model will.
 All pixel arithmetic is int32, the same width a hardware datapath would use.
 """
 import argparse
@@ -153,11 +153,12 @@ def dump(arr: np.ndarray, filename: Path, dtype: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="python -m bitexact.python.isp_fixed",
+                                     description=__doc__)
     parser.add_argument("--bayer", default=OUT_DIR / "bayer.bin")
     parser.add_argument("--params", default=OUT_DIR / "params.txt")
     parser.add_argument("--dump", action="store_true",
-                        help="write every stage output as out/fx_*.bin")
+                        help="write every stage output as out/fixed_*.bin")
     args = parser.parse_args()
     OUT_DIR.mkdir(exist_ok=True)
 
@@ -178,21 +179,21 @@ def main() -> None:
                                int_array_param(p, "norm_gain"),
                                int_param(p, "norm_frac_bits"))
     if args.dump:
-        dump(x, OUT_DIR / "fx_01_blc.bin", "<i2")
+        dump(x, OUT_DIR / "fixed_01_blc.bin", "<i2")
 
     x = clip_highlights(white_balance(x, phase, int_array_param(p, "wb_gain"),
                                       int_param(p, "wb_frac_bits")), one)
     if args.dump:
-        dump(x, OUT_DIR / "fx_02_wb.bin", "<i2")
+        dump(x, OUT_DIR / "fixed_02_wb.bin", "<i2")
 
     rgb = demosaic_bilinear(x, channel)
     if args.dump:
-        dump(rgb, OUT_DIR / "fx_03_demosaic.bin", "<i2")
+        dump(rgb, OUT_DIR / "fixed_03_demosaic.bin", "<i2")
 
     rgb = color_correction(rgb, int_array_param(p, "ccm"),
                            int_param(p, "ccm_frac_bits"), one)
     if args.dump:
-        dump(rgb, OUT_DIR / "fx_04_ccm.bin", "<i2")
+        dump(rgb, OUT_DIR / "fixed_04_ccm.bin", "<i2")
 
     # One color plane at a time keeps the LUT's temporary arrays small.
     lut = int_array_param(p, "gamma_lut")
@@ -200,10 +201,10 @@ def main() -> None:
     out = np.stack([gamma_lut(rgb[..., c], lut, step_bits, out_frac_bits) for c in range(3)],
                    axis=-1)
     if args.dump:
-        dump(out, OUT_DIR / "fx_05_srgb.bin", "u1")
+        dump(out, OUT_DIR / "fixed_05_srgb.bin", "u1")
 
-    iio.imwrite(OUT_DIR / "fx_05_srgb.png", out)
-    print(f"done: {OUT_DIR / 'fx_05_srgb.png'}")
+    iio.imwrite(OUT_DIR / "fixed_05_srgb.png", out)
+    print(f"done: {OUT_DIR / 'fixed_05_srgb.png'}")
 
 
 if __name__ == "__main__":

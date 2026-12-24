@@ -13,30 +13,37 @@ bug, so both checks are needed.
 
 | Model | Arithmetic | Role |
 |---|---|---|
-| `python/isp_reference.py` | floating point (numpy) | **algorithm reference**: what the image should look like |
-| `python/isp_fixed.py` | integers only, int32 | **fixed-point model** in Python, defined by [`docs/FIXED_POINT_SPEC.md`](docs/FIXED_POINT_SPEC.md) |
-| `cpp/` | integers only, int32 | **fixed-point model in C++**, same spec, must be bit-exact against `python/isp_fixed.py` |
+| `algorithm/isp_float.py` | floating point (numpy) | **algorithm reference**: what the image should look like |
+| `bitexact/python/isp_fixed.py` | integers only, int32 | **fixed-point model** in Python, defined by [`docs/FIXED_POINT_SPEC.md`](docs/FIXED_POINT_SPEC.md) |
+| `bitexact/cpp/` | integers only, int32 | **fixed-point model in C++**, same spec, must be bit-exact against `bitexact/python/isp_fixed.py` |
 
 ## Repository layout
 
 ```
 .
-|-- python/
-|   |-- isp_reference.py       # float reference: what the image should look like
-|   |-- isp_fixed.py           # bit-exact fixed-point model, integers only
-|   |-- export_test_vector.py  # writes the test vector shared by the Python and C++ models
-|   |-- compare.py             # compare tool: difference statistics, bit-exact check
-|   |-- raw_loader.py          # RAW reader: camera file -> numpy arrays and parameters
-|   `-- inspect_raw.py         # metadata tool: prints sensor layout and RAW metadata
-|-- cpp/                       # C++ fixed-point model, bit-exact against isp_fixed.py
+|-- algorithm/                   # what the image should look like
+|   |-- isp_float.py             # float reference pipeline
+|   `-- raw_loader.py            # RAW reader: camera file -> numpy arrays and parameters
+|-- bitexact/                    # fixed-point models, bit-exact against each other
+|   |-- python/
+|   |   `-- isp_fixed.py         # fixed-point model in Python, integers only
+|   `-- cpp/                     # fixed-point model in C++ (placeholder, not written yet)
+|-- tools/
+|   |-- export_test_vector.py    # writes the test vector shared by the fixed-point models
+|   |-- compare.py               # compare tool: difference statistics, bit-exact check
+|   `-- inspect_raw.py           # metadata tool: prints sensor layout and RAW metadata
 |-- docs/
-|   `-- FIXED_POINT_SPEC.md    # bit-level specification of the fixed-point pipeline
-|-- data/                      # input RAW files (not in git)
-|-- out/                       # everything the scripts generate (not in git)
-|-- README.md                  # this file
-|-- requirements.txt           # Python dependencies
-`-- .gitignore                 # keeps data/, out/ and caches out of git
+|   `-- FIXED_POINT_SPEC.md      # bit-level specification of the fixed-point pipeline
+|-- data/                        # input RAW files (not in git)
+|-- out/                         # everything the scripts generate (not in git)
+|-- README.md                    # this file
+|-- requirements.txt             # Python dependencies
+`-- .gitignore                   # keeps data/, out/ and caches out of git
 ```
+
+Dependencies go one way: `tools` imports from `algorithm`. `algorithm` and
+`bitexact` import nothing from the other folders. The fixed-point models get
+their input only through the test vector files in `out/`.
 
 ## Pipeline
 
@@ -69,7 +76,7 @@ Full details, including every rounding step and worst-case bit width, are in
 
 ## Test vector
 
-`python/export_test_vector.py` reads a RAW file once and writes what the fixed-point
+`tools/export_test_vector.py` reads a RAW file once and writes what the fixed-point
 models consume to `out/`, so both see exactly the same input and registers:
 
 - `bayer.bin`: raw sensor values, uint16 little-endian, black level included.
@@ -77,8 +84,8 @@ models consume to `out/`, so both see exactly the same input and registers:
   gains, CCM, gamma LUT). All float-to-integer conversion happens here, as a
   camera driver or tuning tool would do it.
 
-With `--dump`, `python/isp_fixed.py` also writes the output of every block
-(`fx_01_blc.bin` ... `fx_05_srgb.bin`), so a mismatch can be traced to the
+With `--dump`, `bitexact/python/isp_fixed.py` also writes the output of every block
+(`fixed_01_blc.bin` ... `fixed_05_srgb.bin`), so a mismatch can be traced to the
 block where it starts.
 
 ## Results
@@ -107,17 +114,17 @@ python -m venv .venv
 .venv\Scripts\activate               # Windows (Linux / macOS: source .venv/bin/activate)
 python -m pip install -r requirements.txt
 
-python python/inspect_raw.py data/photo.CR3      # print sensor layout and metadata
-python python/isp_reference.py data/photo.CR3    # float pipeline -> out/01_blc.png ... out/05_srgb.png
-python python/export_test_vector.py data/photo.CR3
-python python/isp_fixed.py --dump                # fixed-point pipeline -> out/fx_05_srgb.png
-python python/compare.py out/05_srgb.png out/fx_05_srgb.png
+python -m tools.inspect_raw data/photo.CR3      # print sensor layout and metadata
+python -m algorithm.isp_float data/photo.CR3    # float pipeline -> out/float_01_blc.png ... out/float_05_srgb.png
+python -m tools.export_test_vector data/photo.CR3
+python -m bitexact.python.isp_fixed --dump      # fixed-point pipeline -> out/fixed_05_srgb.png
+python -m tools.compare out/float_05_srgb.png out/fixed_05_srgb.png
 ```
 
-Run the scripts from the repository root: `out/` is created in the current
-directory.
+Run everything from the repository root: `python -m` finds the packages
+there, and `out/` is created in the current directory.
 
-`python/compare.py` also compares raw stage dumps (`--dtype`, default int16) and
+`tools/compare.py` also compares raw stage dumps (`--dtype`, default int16) and
 exits with code 0 only when the inputs are bit-exact, so it can be used in an
 automated check.
 
@@ -128,13 +135,13 @@ cameras are available from camera review sites.
 
 | File | Purpose |
 |---|---|
-| `python/raw_loader.py` | read a RAW file into numpy arrays and parameters |
-| `python/isp_reference.py` | floating-point reference pipeline |
-| `python/export_test_vector.py` | write `bayer.bin` and `params.txt` |
-| `python/isp_fixed.py` | fixed-point pipeline in Python |
-| `cpp/` | fixed-point pipeline in C++ |
-| `python/compare.py` | difference statistics, bit-exact check |
-| `python/inspect_raw.py` | print RAW metadata |
+| `algorithm/raw_loader.py` | read a RAW file into numpy arrays and parameters |
+| `algorithm/isp_float.py` | floating-point reference pipeline |
+| `tools/export_test_vector.py` | write `bayer.bin` and `params.txt` |
+| `bitexact/python/isp_fixed.py` | fixed-point pipeline in Python |
+| `bitexact/cpp/` | fixed-point pipeline in C++ |
+| `tools/compare.py` | difference statistics, bit-exact check |
+| `tools/inspect_raw.py` | print RAW metadata |
 | `docs/FIXED_POINT_SPEC.md` | bit-level specification of the fixed-point pipeline |
 | `data/` | input RAW files (not in git) |
 | `out/` | everything the scripts generate (not in git) |
